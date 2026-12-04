@@ -19,7 +19,7 @@ from desk.core.discipline import DisciplineGuard
 from desk.core.events import ReasonCode
 from desk.core.feedback import FeatureVector, FeedbackEngine
 from desk.core.models import EquityPoint, Position, Rejection, Verdict
-from desk.core.secrets import log_xai_startup
+from desk.core.secrets import log_xai_startup, resolve_xai_key
 from desk.data.market import MarketDataClient
 from desk.data.orderflow import OrderFlowFeed
 from desk.data.safety import SafetyClient
@@ -102,6 +102,8 @@ class TradingDesk:
             max_age_minutes=float(scout_cfg.get("max_age_minutes", 180)),
         )
         self.filter = FilterAgent(self.safety, **_pick(merged_filter, FilterAgent.__init__))
+        # Resolve key before Analyst construction (fills settings from .env if needed)
+        self.xai_status = resolve_xai_key(settings)
         self.analyst = AnalystAgent(
             settings.xai_api_key,
             model=str(anal_cfg.get("model", "grok-3")),
@@ -135,7 +137,7 @@ class TradingDesk:
         self.dashboard = dashboard or DeskDashboard()
 
         # Startup key check — never logs the secret value
-        self.xai_status = log_xai_startup(settings)
+        log_xai_startup(settings)
 
         bot_ctx = BotContext(bus=self.bus, paper_mode=True)
         self.memory = MemoryBot(bot_ctx, db_path=log_cfg.get("memory_db", "data/memory.db"))

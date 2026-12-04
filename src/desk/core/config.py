@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import os
 from functools import lru_cache
 from pathlib import Path
 from typing import Any
@@ -14,11 +15,23 @@ ROOT = Path(__file__).resolve().parents[3]
 DEFAULT_CONFIG = ROOT / "config" / "default.yaml"
 DOTENV_PATH = ROOT / ".env"
 
+# Env vars that must not stay as empty placeholders (they block .env values).
+_SECRET_ENV_KEYS = ("XAI_API_KEY", "HELIUS_API_KEY", "TRADING_WALLET_PRIVATE_KEY")
+
 
 def _bootstrap_dotenv() -> None:
-    """Load project-root .env into process env before Settings reads it."""
+    """
+    Load project-root .env into process env before Settings reads it.
+
+    Empty shell exports like XAI_API_KEY= would otherwise win over a filled
+    .env because python-dotenv defaults to override=False.
+    """
+    for name in _SECRET_ENV_KEYS:
+        if name in os.environ and not str(os.environ.get(name, "")).strip():
+            os.environ.pop(name, None)
     if DOTENV_PATH.exists():
-        load_dotenv(DOTENV_PATH, override=False)
+        # Project .env is the source of truth for local secrets.
+        load_dotenv(DOTENV_PATH, override=True)
 
 
 class Settings(BaseSettings):

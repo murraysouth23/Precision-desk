@@ -40,31 +40,38 @@ def normalize_api_key(raw: str | None) -> str | None:
     return key
 
 
+def _read_key_from_dotenv(dotenv: Path) -> str | None:
+    if not dotenv.exists():
+        return None
+    try:
+        for line in dotenv.read_text(encoding="utf-8").splitlines():
+            if line.startswith("XAI_API_KEY="):
+                return normalize_api_key(line.split("=", 1)[1])
+    except OSError:
+        return None
+    return None
+
+
 def resolve_xai_key(settings: Settings) -> XaiKeyStatus:
     """
-    Resolve XAI_API_KEY from process env / project .env via Settings.
+    Resolve XAI_API_KEY from Settings, with a direct .env fallback.
 
     Never logs the key value — only presence and mode.
     """
-    key = normalize_api_key(settings.xai_api_key)
     dotenv = ROOT / ".env"
+    key = normalize_api_key(settings.xai_api_key)
+    source = "env"
+    if key is None:
+        # Fallback: read the project .env directly (covers empty-env override bugs)
+        key = _read_key_from_dotenv(dotenv)
+        if key:
+            source = "dotenv"
+            # Keep process + settings in sync for AnalystAgent construction
+            settings.xai_api_key = key
+    elif dotenv.exists() and _read_key_from_dotenv(dotenv):
+        source = "dotenv"
+
     if key:
-        # Prefer reporting dotenv when the file defines it (even if also in env)
-        source = "dotenv" if dotenv.exists() else "env"
-        if dotenv.exists():
-            try:
-                text = dotenv.read_text(encoding="utf-8")
-                if "XAI_API_KEY=" in text and any(
-                    line.strip().startswith("XAI_API_KEY=")
-                    and normalize_api_key(line.split("=", 1)[-1])
-                    for line in text.splitlines()
-                ):
-                    source = "dotenv"
-                elif key == normalize_api_key(settings.xai_api_key):
-                    # loaded by pydantic; could be either
-                    source = "env+dotenv" if "XAI_API_KEY=" in text else "env"
-            except OSError:
-                source = "env"
         return XaiKeyStatus(present=True, source=source, mode="grok+quant", dotenv_path=dotenv)
     return XaiKeyStatus(present=False, source="missing", mode="quant-only", dotenv_path=dotenv)
 
