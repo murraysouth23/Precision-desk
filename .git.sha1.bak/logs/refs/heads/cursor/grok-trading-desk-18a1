@@ -1,0 +1,3 @@
+0000000000000000000000000000000000000000 212de9a33e94185d1fbd0fd9cb67e9c4530eb004 Cursor Agent <agent@cursor.com> 1796371398 +0000	commit (initial): Build precision Grok multi-agent Solana trading desk
+212de9a33e94185d1fbd0fd9cb67e9c4530eb004 6f2949fcf0678d45ae1fed0b1508bc6057f3db6a Cursor Agent <agent@cursor.com> 1796371402 +0000	commit: Reset sim DB each run; keep data/ directory in tree
+6f2949fcf0678d45ae1fed0b1508bc6057f3db6a 2c565c3b5589145341f13a2d197c9f02d6e4602e Cursor Agent <agent@cursor.com> 1796373904 +0000	commit: Add precision multi-bot layers: data validation, feedback, discipline, reviews

@@ -1,0 +1,78 @@
+# Precision desk defaults — data / brain / discipline / multi-bot / daily review
+
+cycle:
+  scout_interval_sec: 45
+  risk_interval_sec: 5
+  max_pairs_per_cycle: 30
+
+data:
+  orderflow_poll_sec: 15
+  max_signal_age_sec: 180
+  replay_db: data/raw_replay.db
+
+scout:
+  sources: [dexscreener, geckoterminal]
+  max_age_minutes: 180
+  min_liquidity_usd: 8000
+
+filter:
+  require_mint_revoked: true
+  require_freeze_revoked: true
+  min_lp_locked_pct: 95.0
+  max_top10_holders_pct: 18.0
+  soft_min_volume_h1_usd: 15000
+  young_pool_max_age_min: 30
+  min_volume_velocity_usd_per_min: 800
+  min_unique_buyers_15m: 25
+  max_cluster_ownership_pct: 22.0
+  max_same_funding_cluster_wallets: 8
+  reject_on_unverifiable: true
+
+analyst:
+  model: grok-3
+  temperature: 0.1
+  min_score: 0.62
+  quant_weight: 0.45
+  grok_weight: 0.55
+  timeout_sec: 20
+
+executor:
+  position_fraction: 0.08
+  max_open_positions: 4
+  single_entry_per_mint: true
+  paper_slippage_bps: 150
+  paper_priority_fee_usd: 0.35
+  min_score_to_enter: 0.62
+
+risk:
+  hard_stop_pct: -0.08
+  trailing_activate_pct: 0.15
+  trailing_giveback_pct: 0.07
+  twap_window_sec: 60
+  twap_samples: 12
+  require_candle_close_confirm: true
+  candle_confirm_seconds: 60
+  max_portfolio_heat_pct: 0.32
+
+discipline:
+  max_drawdown_pct: 0.15
+  max_daily_loss_pct: 0.08
+  max_portfolio_heat_pct: 0.32
+  max_single_position_pct: 0.12
+
+bots:
+  scalper_min_score: 0.64
+  swing_min_score: 0.68
+  sniper_min_score: 0.66
+
+review:
+  dir: reviews
+  # End-of-day close in UTC — Summarizer compiles Memory → dated report
+  close_hour_utc: 21
+  close_minute_utc: 0
+
+logger:
+  db_path: data/desk.db
+  feedback_db: data/feedback.db
+  memory_db: data/memory.db
+  equity_sample_sec: 30

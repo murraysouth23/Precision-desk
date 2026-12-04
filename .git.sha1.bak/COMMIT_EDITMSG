@@ -1,0 +1,7 @@
+Add precision multi-bot layers: data validation, feedback, discipline, reviews
+
+Wire live order-flow Scout with field validation and raw replay logging;
+transparent feature-vector feedback with before/after CIs; discipline
+reason codes and conviction sizing; six bus bots (scalper/swing/sniper/
+memory/executor/summarizer); dated daily reviews under reviews/.
+Paper-first only — no wallet broadcast.
