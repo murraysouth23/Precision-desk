@@ -5,19 +5,28 @@ from pathlib import Path
 from typing import Any
 
 import yaml
-from pydantic import Field
+from dotenv import load_dotenv
+from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 ROOT = Path(__file__).resolve().parents[3]
 DEFAULT_CONFIG = ROOT / "config" / "default.yaml"
+DOTENV_PATH = ROOT / ".env"
+
+
+def _bootstrap_dotenv() -> None:
+    """Load project-root .env into process env before Settings reads it."""
+    if DOTENV_PATH.exists():
+        load_dotenv(DOTENV_PATH, override=False)
 
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
-        env_file=".env",
+        env_file=str(DOTENV_PATH),
         env_file_encoding="utf-8",
         extra="ignore",
+        case_sensitive=False,
     )
 
     xai_api_key: str | None = None
@@ -30,6 +39,15 @@ class Settings(BaseSettings):
 
     # Nested YAML config (loaded separately)
     yaml: dict[str, Any] = Field(default_factory=dict)
+
+    @field_validator("xai_api_key", "helius_api_key", "trading_wallet_private_key", mode="before")
+    @classmethod
+    def _blank_to_none(cls, v: Any) -> Any:
+        if v is None:
+            return None
+        if isinstance(v, str) and not v.strip():
+            return None
+        return v
 
     def section(self, name: str) -> dict[str, Any]:
         return dict(self.yaml.get(name, {}))
@@ -46,6 +64,7 @@ def _load_yaml(path: Path) -> dict[str, Any]:
 
 
 def load_settings(config_path: Path | None = None) -> Settings:
+    _bootstrap_dotenv()
     path = config_path or DEFAULT_CONFIG
     settings = Settings()
     settings.yaml = _load_yaml(path)

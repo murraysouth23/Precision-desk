@@ -23,13 +23,26 @@ At `review.close_hour_utc` (or `desk close-day`), Summarizer reads Memory and wr
 
 ```bash
 pip install -e ".[dev]"
-cp .env.example .env          # optional XAI_API_KEY
+cp .env.example .env
+# Edit .env locally — set XAI_API_KEY=... (gitignored). Never paste the key into chat.
+desk doctor                   # shows whether key is loaded (never prints the value)
 desk simulate --seed 42       # offline regression tape
 desk run --cycles 3           # live feeds, paper fills
 desk close-day                # force daily review
 desk review --day 2026-12-04
 pytest -q
 ```
+
+### XAI / Grok key
+
+| Item | Value |
+|---|---|
+| Env var | `XAI_API_KEY` |
+| File | project-root `.env` (copy from `.env.example`) |
+| Present | Analyst mode `grok+quant` — real model calls |
+| Missing | Analyst mode `quant-only` — deterministic fallback |
+
+Startup (`desk run` / `desk doctor`) prints which mode is active.
 
 ## Safety
 

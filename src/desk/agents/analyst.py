@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import logging
 import math
 import re
 from typing import Any
@@ -8,6 +9,9 @@ from typing import Any
 from openai import OpenAI
 
 from desk.core.models import AnalysisResult, FilterResult
+from desk.core.secrets import normalize_api_key
+
+logger = logging.getLogger("desk.analyst")
 
 
 SYSTEM_PROMPT = """You are the ANALYST agent on a Solana memecoin trading desk.
@@ -50,12 +54,31 @@ class AnalystAgent:
         self.grok_weight = grok_weight
         self.timeout_sec = timeout_sec
         self._client: OpenAI | None = None
-        if api_key:
+        key = normalize_api_key(api_key)
+        if key:
             self._client = OpenAI(
-                api_key=api_key,
+                api_key=key,
                 base_url="https://api.x.ai/v1",
                 timeout=timeout_sec,
             )
+            logger.info(
+                "[ANALYST] startup: XAI_API_KEY present → mode=grok+quant "
+                "(model=%s, real xAI calls enabled)",
+                self.model,
+            )
+        else:
+            logger.warning(
+                "[ANALYST] startup: XAI_API_KEY missing → mode=quant-only "
+                "(no model calls). Set XAI_API_KEY in the project .env file."
+            )
+
+    @property
+    def mode(self) -> str:
+        return "grok+quant" if self._client is not None else "quant-only"
+
+    @property
+    def uses_grok(self) -> bool:
+        return self._client is not None
 
     def score(self, filt: FilterResult) -> AnalysisResult:
         c = filt.candidate

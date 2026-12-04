@@ -1,18 +1,35 @@
 from __future__ import annotations
 
 import json
+import logging
 from pathlib import Path
 from typing import Optional
 
 import typer
 from rich.console import Console
 
-from desk.core.config import load_settings
+from desk.core.config import DOTENV_PATH, ROOT, load_settings
+from desk.core.secrets import resolve_xai_key
 from desk.desk import TradingDesk
 from desk.sim.demo import run_paper_simulation
 
 app = typer.Typer(add_completion=False, no_args_is_help=True, help="Precision multi-bot Solana paper desk")
 console = Console()
+
+
+def _configure_logging() -> None:
+    logging.basicConfig(
+        level=logging.INFO,
+        format="%(asctime)s %(levelname)s %(name)s: %(message)s",
+    )
+
+
+def _print_xai_banner(settings) -> None:
+    status = resolve_xai_key(settings)
+    if status.present:
+        console.print(f"[green]{status.startup_message}[/green]")
+    else:
+        console.print(f"[yellow]{status.startup_message}[/yellow]")
 
 
 @app.command("run")
@@ -22,15 +39,17 @@ def run(
     paper: bool = typer.Option(True, help="Force paper mode (default true)"),
 ) -> None:
     """Run the live-market multi-bot desk (paper only). Needs network for feeds/RugCheck."""
+    _configure_logging()
     settings = load_settings(config if config.exists() else None)
     settings.paper_mode = True if paper else settings.paper_mode
     if not settings.paper_mode:
         console.print("[red]Live trading disabled — paper-first only.[/red]")
         raise typer.Exit(code=2)
+    _print_xai_banner(settings)
     desk = TradingDesk(settings)
     console.print(
         f"[cyan]Starting multi-bot desk[/cyan] paper={settings.paper_mode} "
-        f"balance=${settings.starting_balance_usd:.2f}"
+        f"balance=${settings.starting_balance_usd:.2f} analyst={desk.analyst.mode}"
     )
     desk.run_forever(max_cycles=cycles)
 
@@ -110,6 +129,30 @@ def recap(config: Path = typer.Option(Path("config/default.yaml"), exists=False)
     logger = LoggerAgent(db)
     console.print_json(data=logger.morning_recap())
     logger.close()
+
+
+@app.command("doctor")
+def doctor(config: Path = typer.Option(Path("config/default.yaml"), exists=False)) -> None:
+    """Check XAI_API_KEY / .env wiring without printing secret values."""
+    _configure_logging()
+    settings = load_settings(config if config.exists() else None)
+    status = resolve_xai_key(settings)
+    _print_xai_banner(settings)
+    console.print_json(
+        data={
+            "project_root": str(ROOT),
+            "dotenv_path": str(DOTENV_PATH),
+            "dotenv_exists": DOTENV_PATH.exists(),
+            "env_var": status.env_var,
+            "key_present": status.present,
+            "key_source": status.source,
+            "analyst_mode": status.mode,
+            "how_to_add_key": (
+                f"1) cp .env.example .env   2) edit {DOTENV_PATH} and set "
+                f"{status.env_var}=<your_key_from_console.x.ai>   3) desk doctor"
+            ),
+        }
+    )
 
 
 if __name__ == "__main__":

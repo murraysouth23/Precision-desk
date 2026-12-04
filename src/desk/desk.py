@@ -19,6 +19,7 @@ from desk.core.discipline import DisciplineGuard
 from desk.core.events import ReasonCode
 from desk.core.feedback import FeatureVector, FeedbackEngine
 from desk.core.models import EquityPoint, Position, Rejection, Verdict
+from desk.core.secrets import log_xai_startup
 from desk.data.market import MarketDataClient
 from desk.data.orderflow import OrderFlowFeed
 from desk.data.safety import SafetyClient
@@ -132,6 +133,9 @@ class TradingDesk:
 
         self.logger = LoggerAgent(log_cfg.get("db_path", "data/desk.db"))
         self.dashboard = dashboard or DeskDashboard()
+
+        # Startup key check — never logs the secret value
+        self.xai_status = log_xai_startup(settings)
 
         bot_ctx = BotContext(bus=self.bus, paper_mode=True)
         self.memory = MemoryBot(bot_ctx, db_path=log_cfg.get("memory_db", "data/memory.db"))
