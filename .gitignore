@@ -21,3 +21,4 @@ reviews/*.json
 reviews/*.md
 !reviews/.gitkeep
 
+.git.sha1.bak/
